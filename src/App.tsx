@@ -244,14 +244,16 @@ const App = () => {
           </label>
         </div>
 
-        <button
-          type="button"
-          className="button button-primary"
-          onClick={handleConfirm}
-          disabled={!dateTime}
-        >
-          確定
-        </button>
+        {!settings.autoConfirm && (
+          <button
+            type="button"
+            className="button button-primary"
+            onClick={handleConfirm}
+            disabled={!dateTime}
+          >
+            確定
+          </button>
+        )}
       </Modal>
 
       <TabNameDialog
