@@ -6,7 +6,6 @@ import { loadSettings, loadTabs, saveSettings, saveTabs } from './storage'
 import {
   isDeletableTab,
   isValidTabName,
-  MAX_TAB_NAME_LENGTH,
   normalizeTabName,
   tabsReducer,
   type Tab,
@@ -46,10 +45,11 @@ const App = () => {
   const [settings, setSettings] = useState(loadSettings)
   const [now, refreshNow] = useNow()
   const [editingTabId, setEditingTabId] = useState<string | null>(null)
-  const [editingTabName, setEditingTabName] = useState('')
   const [dateTime, setDateTime] = useState('')
+  const [renamingTabName, setRenamingTabName] = useState('')
   const [tabName, setTabName] = useState('')
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const settingsDialogRef = useRef<HTMLDialogElement>(null)
   const addDialogRef = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -61,16 +61,15 @@ const App = () => {
   }, [settings])
 
   const editingTab = tabs.find((tab) => tab.id === editingTabId)
-  const isEditingTabNameValid = isValidTabName(editingTabName)
-  const isEditingTabNameChanged =
+  const isRenamingTabNameValid = isValidTabName(renamingTabName)
+  const isRenamingTabNameChanged =
     editingTab !== undefined &&
-    normalizeTabName(editingTabName) !== editingTab.name
+    normalizeTabName(renamingTabName) !== editingTab.name
   const canDeleteEditingTab =
     editingTab !== undefined && isDeletableTab(editingTab.id)
 
   const handleOpen = (tab: Tab) => {
     setEditingTabId(tab.id)
-    setEditingTabName(tab.name)
     setDateTime(
       Temporal.Now.plainDateTimeISO().toString({
         smallestUnit: 'minute',
@@ -84,19 +83,12 @@ const App = () => {
     dialogRef.current?.close()
   }
 
-  // 指定した日時と、変更されていればタブ名を、あわせて反映する
+  // 指定した日時を反映して、編集ダイアログを閉じる
   const confirmWith = (value: string) => {
-    if (editingTabId === null || !isEditingTabNameValid) {
+    if (editingTabId === null) {
       return
     }
     dispatch({ type: 'setLastReadAt', id: editingTabId, value })
-    if (isEditingTabNameChanged) {
-      dispatch({
-        type: 'rename',
-        id: editingTabId,
-        name: normalizeTabName(editingTabName),
-      })
-    }
     refreshNow()
     handleClose()
   }
@@ -105,36 +97,45 @@ const App = () => {
     confirmWith(dateTime)
   }
 
-  // 日時が変更されたとき。設定がオンで、タブ名が変更されていなければ、確定する
+  // 日時が変更されたとき。設定がオンで、日時が空でなければ、確定する
   const handleDateTimeChange = (value: string) => {
     setDateTime(value)
-    if (
-      settings.autoConfirm &&
-      value !== '' &&
-      editingTab !== undefined &&
-      !isEditingTabNameChanged
-    ) {
+    if (settings.autoConfirm && value !== '') {
       confirmWith(value)
     }
   }
-  // 日時は変更せず、タブ名のみを反映する
+
+  // 編集ダイアログの上に、タブの設定ダイアログを重ねて開く
+  const handleOpenSettings = () => {
+    if (editingTab === undefined) {
+      return
+    }
+    setRenamingTabName(editingTab.name)
+    settingsDialogRef.current?.showModal()
+  }
+
+  const handleCloseSettings = () => {
+    settingsDialogRef.current?.close()
+  }
+
+  // タブ名のみを反映する。編集ダイアログは、開いたままにする
   const handleRename = () => {
     if (
       editingTabId === null ||
-      !isEditingTabNameValid ||
-      !isEditingTabNameChanged
+      !isRenamingTabNameValid ||
+      !isRenamingTabNameChanged
     ) {
       return
     }
     dispatch({
       type: 'rename',
       id: editingTabId,
-      name: normalizeTabName(editingTabName),
+      name: normalizeTabName(renamingTabName),
     })
-    handleClose()
+    handleCloseSettings()
   }
 
-  // 確認のうえ、タブを削除する
+  // 確認のうえ、タブを削除する。両方のダイアログを閉じる
   const handleDelete = () => {
     if (editingTab === undefined || !canDeleteEditingTab) {
       return
@@ -144,6 +145,7 @@ const App = () => {
       return
     }
     dispatch({ type: 'remove', id: editingTab.id })
+    handleCloseSettings()
     handleClose()
   }
 
@@ -212,6 +214,13 @@ const App = () => {
       <Modal ref={dialogRef}>
         <h2 className="modal-title">タブの編集</h2>
 
+        <div className="tab-name-row">
+          <span className="tab-name-label">{editingTab?.name}</span>
+          <button type="button" className="button" onClick={handleOpenSettings}>
+            編集
+          </button>
+        </div>
+
         <div className="field">
           <label className="field-label" htmlFor="date-time">
             日時
@@ -235,39 +244,26 @@ const App = () => {
           </label>
         </div>
 
-        <div className="field">
-          <label className="field-label" htmlFor="edit-tab-name">
-            名前
-          </label>
-          <input
-            id="edit-tab-name"
-            className="text-input"
-            type="text"
-            maxLength={MAX_TAB_NAME_LENGTH}
-            value={editingTabName}
-            onChange={(event) => setEditingTabName(event.target.value)}
-          />
-        </div>
+        <button
+          type="button"
+          className="button button-primary"
+          onClick={handleConfirm}
+          disabled={!dateTime}
+        >
+          確定
+        </button>
+      </Modal>
 
-        <div className="button-row">
-          <button
-            type="button"
-            className="button button-primary"
-            onClick={handleConfirm}
-            disabled={!dateTime || !isEditingTabNameValid}
-          >
-            確定
-          </button>
-          <button
-            type="button"
-            className="button"
-            onClick={handleRename}
-            disabled={!isEditingTabNameValid || !isEditingTabNameChanged}
-          >
-            名前のみ変更
-          </button>
-        </div>
-
+      <TabNameDialog
+        ref={settingsDialogRef}
+        title="タブの設定"
+        inputId="edit-tab-name"
+        name={renamingTabName}
+        onNameChange={setRenamingTabName}
+        submitLabel="変更"
+        submitDisabled={!isRenamingTabNameValid || !isRenamingTabNameChanged}
+        onSubmit={handleRename}
+      >
         <button
           type="button"
           className="button button-danger"
@@ -276,7 +272,7 @@ const App = () => {
         >
           タブを削除
         </button>
-      </Modal>
+      </TabNameDialog>
 
       <TabNameDialog
         ref={addDialogRef}
