@@ -215,3 +215,21 @@ dialog::backdrop {
   margin: 0;
   accent-color: var(--color-border);
 }
+
+.tab-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tab-name-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.tab-name-row .button {
+  flex: none;
+}
