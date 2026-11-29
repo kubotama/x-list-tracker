@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { Modal } from './Modal'
+import { TabNameDialog } from './TabNameDialog'
 import { formatDateTime, formatElapsed, getElapsedMinutes } from './time'
 import { loadSettings, loadTabs, saveSettings, saveTabs } from './storage'
 import {
@@ -277,32 +278,16 @@ const App = () => {
         </button>
       </Modal>
 
-      <Modal ref={addDialogRef}>
-        <h2 className="modal-title">タブの追加</h2>
-
-        <div className="field">
-          <label className="field-label" htmlFor="tab-name">
-            名前
-          </label>
-          <input
-            id="tab-name"
-            className="text-input"
-            type="text"
-            maxLength={MAX_TAB_NAME_LENGTH}
-            value={tabName}
-            onChange={(event) => setTabName(event.target.value)}
-          />
-        </div>
-
-        <button
-          type="button"
-          className="button button-primary"
-          onClick={handleAdd}
-          disabled={!isValidTabName(tabName)}
-        >
-          追加
-        </button>
-      </Modal>
+      <TabNameDialog
+        ref={addDialogRef}
+        title="タブの追加"
+        inputId="tab-name"
+        name={tabName}
+        onNameChange={setTabName}
+        submitLabel="追加"
+        submitDisabled={!isValidTabName(tabName)}
+        onSubmit={handleAdd}
+      />
     </>
   )
 }
