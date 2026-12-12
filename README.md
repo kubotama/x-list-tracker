@@ -44,6 +44,7 @@ npm run build
 - ブラウザのデータを削除すると、保存したタブと日時は復元できません。
 - ブラウザや端末、アクセスするURLごとに、保存されるデータは別々です。
 - 設定（「日時を選んだら確定する」）も、同じブラウザの localStorage に、タブとは別に保存されます。
+- GitHub Pages (https://kubotama.github.io/x-list-tracker) に公開されます。公開先ごとに localStorage のデータが別になります。
 
 ## コードチェック
 
