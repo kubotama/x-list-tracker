@@ -35,10 +35,6 @@ jobs:
       - name: Build
         run: npm run build
 
-      # Cloudflare 用のファイルは、GitHub Pages には不要なので、公開しない
-      - name: Remove Cloudflare files
-        run: rm -f dist/wrangler.json dist/.assetsignore
-
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
